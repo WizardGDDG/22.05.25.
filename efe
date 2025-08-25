@@ -1,0 +1,153 @@
+import pygame
+import random
+
+pygame.init()
+
+# Создание текста
+screen = pygame.display.set_mode((800, 600))
+font = pygame.font.Font(None, 36)
+text_surface = font.render("Привет мир", True, (255, 255, 255))
+# Отображение obj
+text_rect = text_surface.get_rect(center=(400, 300))
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    screen.fill((0, 0, 0))  # задать фон
+    screen.blit(text_surface, text_rect)
+
+    pygame.display.flip()
+pygame.quit()
+
+
+# Тест про чудеса света
+# Класс для хранения вопросов
+class Question:
+    def __init__(self, question, options, correct_answer):
+        self.question = question
+        self.options = options
+        self.correct_answer = correct_answer
+
+
+# Данные для вопросов
+questions_data = [
+    ("Кто был первым императором Древнего Рима?",
+     ["Юлий Цезарь", "Октавиан Август", "Нерон", "Константин"], 1),
+    ("В каком году, согласно легенде, был основан Рим?",
+     ["753 г. до н.э.", "509 г. до н.э.", "44 г. до н.э.", "27 г. до н.э."], 0),
+    ("Как назывались знаменитые римские бани?",
+     ["Форум", "Колизей", "Термы", "Акведук"], 2),
+    ("Кто был главным противником Рима в Пунических войнах?",
+     ["Греция", "Египет", "Карфаген", "Галлия"], 0),
+    ("Как звали знаменитого римского оратора и политика?",
+     ["Вергилий", "Цицерон", "Сенека", "Гораций"], 1)
+]
+
+# Преобразование списка данных в объекты класса Question
+questions = []
+for qd in questions_data:
+    questions.append(Question(qd[0], qd[1], qd[2]))
+random.shuffle(questions)  # перемешивание порядка вопросов
+
+# Константы для размеров и цветов
+WIDTH, HEIGHT = 800, 600
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+FONT_SIZE = 36
+BUTTON_WIDTH, BUTTON_HEIGHT = 200, 50
+MARGIN = 20
+
+# Инициализация PyGame
+pygame.init()
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Тест по истории Древнего Рима")
+clock = pygame.time.Clock()
+
+
+# Вспомогательная функция для отображения текста
+def draw_text(surface, size, color, text, x, y):
+    font = pygame.font.SysFont(None, size)
+    label = font.render(text, True, color)
+    rect = label.get_rect(center=(x, y))
+    surface.blit(label, rect)
+    return rect
+
+
+# Функция для рисования кнопки
+def draw_button(surface, x, y, width, height, text):
+    pygame.draw.rect(surface, BLACK, (x, y, width, height), 2)
+    draw_text(surface, FONT_SIZE, BLACK, text, x + width // 2, y + height // 2)
+    return pygame.Rect(x, y, width, height)
+
+
+# Основная логика отображения вопроса
+def show_question(question):
+    global current_question_idx, score, correct_answers
+
+    while True:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return 'quit'
+            elif event.type == pygame.MOUSEBUTTONUP:
+                pos = pygame.mouse.get_pos()
+                for i, option in enumerate(question.options):
+                    x = WIDTH // 2 - BUTTON_WIDTH // 2
+                    y = HEIGHT // 2 + i * (BUTTON_HEIGHT + MARGIN)
+                    button_rect = pygame.Rect(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+                    if button_rect.collidepoint(pos):
+                        selected_answer = i
+                        if selected_answer == question.correct_answer:
+                            score += 1
+                            correct_answers[current_question_idx] = True
+                        else:
+                            correct_answers[current_question_idx] = False
+                        return 'next'
+
+        screen.fill(WHITE)
+        draw_text(screen, FONT_SIZE, BLACK, question.question, WIDTH // 2, HEIGHT // 4)
+
+        for i, option in enumerate(question.options):
+            x = WIDTH // 2 - BUTTON_WIDTH // 2
+            y = HEIGHT // 2 + i * (BUTTON_HEIGHT + MARGIN)
+            draw_button(screen, x, y, BUTTON_WIDTH, BUTTON_HEIGHT, option)
+
+        pygame.display.update()
+        clock.tick(60)
+
+
+# Начальные переменные
+current_question_idx = 0
+score = 0
+correct_answers = {}
+
+# Главный цикл игры
+state = 'question'  # начальное состояние игры
+running = True
+
+while running:
+    if state == 'question':
+        result = show_question(questions[current_question_idx])
+        if result == 'quit':
+            break
+        elif result == 'next':
+            current_question_idx += 1
+            if current_question_idx >= len(questions):
+                state = 'result'
+    elif state == 'result':
+        screen.fill(WHITE)
+        final_score = f"Ваш результат: {score}/{len(questions)}"
+        draw_text(screen, FONT_SIZE * 2, BLACK, final_score, WIDTH // 2, HEIGHT // 2)
+        pygame.display.update()
+
+        waiting_for_exit = True
+        while waiting_for_exit:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT or event.type == pygame.KEYDOWN:
+                    waiting_for_exit = False
+                    running = False
+            clock.tick(60)
+
+pygame.quit()
